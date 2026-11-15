@@ -5,12 +5,231 @@
     "description": "Simula SAP, TMS, sistema de carga y cliente usando exclusivamente los endpoints y DTO del backend actual. Ejecutar toda la colección en Collection Runner, en el orden indicado. numeroOrden se genera para cada ejecución y password se captura desde el pesaje inicial.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+      "bearer":  [
+                     {
+                         "key":  "token",
+                         "type":  "string",
+                         "value":  "{{accessToken}}"
+                     }
+                 ],
+      "type":  "bearer"
+  },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
     { "key": "numeroOrden", "value": "", "type": "string" },
-    { "key": "password", "value": "", "type": "string" }
+    { "key": "password", "value": "", "type": "string" },
+    { "key": "loginUsername", "value": "", "type": "string" },
+    { "key": "loginPassword", "value": "", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" }
   ],
   "item": [
+    {
+        "name":  "00 - Autenticación",
+        "item":  [
+                     {
+                         "request":  {
+                                         "url":  "{{baseUrl}}/api/v1/login",
+                                         "method":  "POST",
+                                         "body":  {
+                                                      "raw":  "{}",
+                                                      "options":  {
+                                                                      "raw":  {
+                                                                                  "language":  "json"
+                                                                              }
+                                                                  },
+                                                      "mode":  "raw"
+                                                  },
+                                         "header":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "application/json"
+                                                        }
+                                                    ],
+                                         "auth":  {
+                                                      "type":  "noauth"
+                                                  }
+                                     },
+                         "name":  "Login y capturar JWT",
+                         "event":  [
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.collectionVariables.unset(\u0027accessToken\u0027);",
+                                                                       "pm.expect(pm.variables.get(\u0027loginUsername\u0027), \u0027Configurar loginUsername\u0027).to.be.a(\u0027string\u0027).and.not.empty;",
+                                                                       "pm.expect(pm.variables.get(\u0027loginPassword\u0027), \u0027Configurar loginPassword\u0027).to.be.a(\u0027string\u0027).and.not.empty;",
+                                                                       "pm.request.body.update(JSON.stringify({username: pm.variables.get(\u0027loginUsername\u0027), password: pm.variables.get(\u0027loginPassword\u0027)}));"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "prerequest"
+                                       },
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.test(\u0027Login correcto (HTTP 200)\u0027, function () { pm.response.to.have.status(200); });",
+                                                                       "const body = pm.response.json();",
+                                                                       "pm.test(\u0027JWT y vencimiento presentes\u0027, function () { pm.expect(body.accessToken).to.be.a(\u0027string\u0027).and.not.empty; pm.expect(body.tokenType).to.eql(\u0027Bearer\u0027); pm.expect(body.expiresIn).to.be.above(0); });",
+                                                                       "if (pm.response.code === 200 \u0026\u0026 body.accessToken) pm.collectionVariables.set(\u0027accessToken\u0027, body.accessToken);"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "test"
+                                       }
+                                   ],
+                         "response":  [
+
+                                      ]
+                     },
+                     {
+                         "request":  {
+                                         "url":  "{{baseUrl}}/api/v1/login",
+                                         "method":  "POST",
+                                         "body":  {
+                                                      "raw":  "{}",
+                                                      "mode":  "raw"
+                                                  },
+                                         "header":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "application/json"
+                                                        }
+                                                    ],
+                                         "auth":  {
+                                                      "type":  "noauth"
+                                                  }
+                                     },
+                         "name":  "Contraseña de usuario incorrecta",
+                         "event":  [
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.request.body.update(JSON.stringify({username: pm.variables.get(\u0027loginUsername\u0027), password: \u0027incorrecta-\u0027 + Date.now() + \u0027-\u0027 + Math.random()}));"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "prerequest"
+                                       },
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.test(\u0027Contraseña incorrecta: HTTP 401\u0027, function () { pm.response.to.have.status(401); });"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "test"
+                                       }
+                                   ],
+                         "response":  [
+
+                                      ]
+                     },
+                     {
+                         "request":  {
+                                         "url":  "{{baseUrl}}/api/v1/login",
+                                         "method":  "POST",
+                                         "body":  {
+                                                      "raw":  "{}",
+                                                      "mode":  "raw"
+                                                  },
+                                         "header":  [
+                                                        {
+                                                            "key":  "Content-Type",
+                                                            "value":  "application/json"
+                                                        }
+                                                    ],
+                                         "auth":  {
+                                                      "type":  "noauth"
+                                                  }
+                                     },
+                         "name":  "Usuario inexistente",
+                         "event":  [
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.request.body.update(JSON.stringify({username: \u0027inexistente-\u0027 + Date.now(), password: \u0027credencial-aleatoria-\u0027 + Math.random()}));"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "prerequest"
+                                       },
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.test(\u0027Usuario inexistente: HTTP 401\u0027, function () { pm.response.to.have.status(401); });"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "test"
+                                       }
+                                   ],
+                         "response":  [
+
+                                      ]
+                     },
+                     {
+                         "request":  {
+                                         "method":  "GET",
+                                         "url":  "{{baseUrl}}/api/v1/orders/0/conciliation",
+                                         "header":  [
+
+                                                    ],
+                                         "auth":  {
+                                                      "type":  "noauth"
+                                                  }
+                                     },
+                         "name":  "Endpoint protegido sin JWT",
+                         "event":  [
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.test(\u0027Sin JWT: HTTP 401\u0027, function () { pm.response.to.have.status(401); });"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "test"
+                                       }
+                                   ],
+                         "response":  [
+
+                                      ]
+                     },
+                     {
+                         "request":  {
+                                         "method":  "GET",
+                                         "url":  "{{baseUrl}}/api/v1/orders/0/conciliation",
+                                         "header":  [
+
+                                                    ],
+                                         "auth":  {
+                                                      "bearer":  [
+                                                                     {
+                                                                         "key":  "token",
+                                                                         "type":  "string",
+                                                                         "value":  "token-invalido"
+                                                                     }
+                                                                 ],
+                                                      "type":  "bearer"
+                                                  }
+                                     },
+                         "name":  "Endpoint protegido con JWT inválido",
+                         "event":  [
+                                       {
+                                           "script":  {
+                                                          "exec":  [
+                                                                       "pm.test(\u0027JWT inválido: HTTP 401\u0027, function () { pm.response.to.have.status(401); });"
+                                                                   ],
+                                                          "type":  "text/javascript"
+                                                      },
+                                           "listen":  "test"
+                                       }
+                                   ],
+                         "response":  [
+
+                                      ]
+                     }
+                 ]
+    },
     {
       "name": "01 - SAP",
       "item": [

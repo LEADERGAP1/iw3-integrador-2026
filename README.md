@@ -13,6 +13,8 @@ No se requiere instalar Maven por separado.
 
 ## Ejecución local
 
+La API ahora requiere login y JWT para las operaciones de negocio. Antes de iniciar, configurar `JWT_SECRET` y el usuario inicial según [la guía de autenticación](docs/AUTHENTICATION.md). Swagger y `POST /api/v1/login` siguen siendo públicos.
+
 Desde la raíz del repositorio:
 
 ```bash
@@ -29,7 +31,7 @@ En Windows también se puede usar `mvnw.cmd spring-boot:run`.
 ./mvnw test
 ```
 
-Resultado validado: **8 tests, 0 fallos y 0 errores**.
+Resultado validado con autenticación: **19 tests, 0 fallos y 0 errores**; `mvn verify` también genera el JAR ejecutable. La suite usa H2 y claves aleatorias de prueba, sin requerir credenciales externas.
 
 ## OpenAPI / Swagger
 
@@ -38,16 +40,19 @@ Resultado validado: **8 tests, 0 fallos y 0 errores**.
 
 ## Postman
 
-La colección exportable está en `postman/IW3 - Circuito integral.postman_collection.json`. En Postman, importá ese archivo desde **Import** y ejecutá la colección completa con **Collection Runner**, respetando el orden de requests. Usa variables de colección (`baseUrl`, `numeroOrden` y `password`), por lo que no requiere un environment adicional.
+La colección exportable está en `postman/IW3 - Circuito integral.postman_collection.json`. En Postman, importá ese archivo desde **Import**, configurá `loginUsername` y `loginPassword` en un environment privado y ejecutá la colección completa con **Collection Runner**. El login captura `accessToken` y las solicitudes de negocio heredan Bearer. Ver [la guía de Postman y Newman](postman/README.md).
 
-El circuito simula SAP (recepción de la orden), TMS (tara y password), el sistema de carga (activación, mediciones y cierre), TMS (pesaje final) y la consulta de conciliación. La ejecución validada con Postman Runner obtuvo **21 PASS, 0 fallos y 0 errores**.
+El circuito simula SAP (recepción de la orden), TMS (tara y password), el sistema de carga (activación, mediciones y cierre), TMS (pesaje final) y la consulta de conciliación. Se conservan las 11 solicitudes y 21 assertions originales; se agregan 5 solicitudes y 6 assertions de autenticación.
+
+Resultado local con Newman sobre el JAR y H2: **16 requests, 27 assertions, 0 fallos**.
 
 ## APIs disponibles
 
-Todas las operaciones pertenecen a `/api/v1/orders`; las rutas con `{numeroOrden}` usan el número externo de integración.
+El login es público. Las operaciones de negocio requieren JWT; las rutas con `{numeroOrden}` usan el número externo de integración.
 
 | Método | Ruta | Operación |
 |---|---|---|
+| `POST` | `/api/v1/login` | Autenticar usuario y obtener JWT |
 | `POST` | `/api/v1/orders` | Recibir una orden externa |
 | `POST` | `/api/v1/orders/initial-weight` | Registrar pesaje inicial y generar password |
 | `POST` | `/api/v1/orders/{numeroOrden}/activate` | Activar la carga |
